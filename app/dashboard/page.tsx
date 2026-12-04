@@ -4,6 +4,9 @@ import {createClient} from "@/lib/supabase/server";
 import {submitLearnerPayment} from "./learner-actions";
 export default async function DashboardPage({searchParams}:{searchParams:Promise<{payment?:string}>}){
  const {payment}=await searchParams;const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)redirect("/login");
+ const {data:roleProfile}=await s.from("profiles").select("role").eq("id",user.id).maybeSingle();
+ const {data:adminCheck}=await s.from("platform_admins").select("user_id").eq("user_id",user.id).maybeSingle();
+ if(adminCheck)redirect("/admin"); if(roleProfile?.role==="coach")redirect("/dashboard/coach"); if(roleProfile?.role!=="learner")redirect("/login");
  const [{data:p},{data:a}]=await Promise.all([s.from("profiles").select("first_name,last_name,role").eq("id",user.id).maybeSingle(),s.from("platform_admins").select("user_id").eq("user_id",user.id).maybeSingle()]);
  if(a)redirect("/admin");if(p?.role==="coach")redirect("/dashboard/coach");if(p?.role!=="learner")redirect("/login");
  const {data:memberships}=await s.from("coach_memberships").select("coach_id,joined_at").eq("learner_id",user.id).eq("status","active");
