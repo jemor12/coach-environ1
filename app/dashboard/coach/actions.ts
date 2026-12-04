@@ -129,8 +129,10 @@ export async function createLesson(form: FormData) {
   const { supabase, user } = await coachClient();
   const moduleId = value(form, "module_id");
   const title = value(form, "title");
-  const { data: module } = await supabase.from("course_modules").select("id,course_id,courses!inner(coach_id)").eq("id", moduleId).maybeSingle();
-  if (!module || (module as any).courses?.coach_id !== user.id) throw new Error("Module introuvable.");
+  const { data: module } = await supabase.from("course_modules").select("id,course_id").eq("id", moduleId).maybeSingle();
+  if (!module) throw new Error("Module introuvable.");
+  const { data: course } = await supabase.from("courses").select("id").eq("id", module.course_id).eq("coach_id", user.id).maybeSingle();
+  if (!course) throw new Error("Module introuvable.");
   const { error } = await supabase.from("lessons").insert({
     module_id: moduleId, title, content: value(form, "content") || null,
     media_url: value(form, "media_url") || null, media_type: value(form, "media_type") || null,
