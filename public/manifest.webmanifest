@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "Coach Environ",
+  "short_name": "Coach Environ",
+  "description": "La plateforme pour apprendre, enseigner et progresser ensemble.",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f9fc",
+  "theme_color": "#101f3b",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
