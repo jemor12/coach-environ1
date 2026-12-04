@@ -144,3 +144,22 @@ export async function createLesson(form: FormData) {
 }
 
 export async function verifyLearnerPayment(form: FormData) { return verifyPaymentRpc(form); }
+
+export async function publishCourse(form: FormData) {
+  const { supabase, user } = await coachClient();
+  const id = value(form, "course_id");
+  const { error } = await supabase.from("courses").update({ status: "published" }).eq("id", id).eq("coach_id", user.id);
+  if (error) throw new Error(error.message);
+  revalidatePath("/dashboard/coach");
+  revalidatePath("/dashboard/coach/courses/" + id);
+}
+export async function gradeSubmission(form: FormData) {
+  const { supabase, user } = await coachClient();
+  const id = value(form, "submission_id");
+  const score = Number(value(form, "score"));
+  const feedback = value(form, "feedback");
+  if (!Number.isFinite(score) || score < 0) throw new Error("Note invalide.");
+  const { error } = await supabase.from("submissions").update({ score, feedback, graded_at: new Date().toISOString() }).eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidatePath("/dashboard/coach/results");
+}
