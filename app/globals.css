@@ -24,3 +24,15 @@
 .admin-welcome p{margin:5px 0 0}
 .dash-security{margin-top:20px;color:#78869a;font-size:12px;line-height:1.7}
 @media(max-width:700px){.dash-nav{padding:0 18px}.dash-nav .brand img{width:155px}.dash-nav-actions{gap:8px}.admin-label{font-size:9px;padding:6px 8px}.dash-nav .btn{font-size:11px;padding:0 12px;min-height:39px}.dash-next{padding:18px}.account-row{font-size:12px}}
+
+
+/* Distinct account creation paths */
+.signup-choices{display:grid;gap:14px;margin:28px 0 8px}
+.signup-choice{display:grid;grid-template-columns:48px 1fr;column-gap:14px;row-gap:6px;align-items:center;padding:19px;border:1px solid #dfe7f1;border-radius:16px;background:#fff;transition:border-color .2s,box-shadow .2s,transform .2s}
+.signup-choice:hover{border-color:#86a6d1;box-shadow:0 12px 28px #18365b12;transform:translateY(-2px)}
+.signup-choice-icon{grid-row:span 3;width:46px;height:46px;border-radius:14px;background:#edf3fb;display:grid;place-items:center;font-size:22px}
+.signup-choice strong{font-size:15px;color:var(--navy)}
+.signup-choice>span:not(.signup-choice-icon){font-size:12px;color:#718097;line-height:1.55}
+.signup-choice b{font-size:12px;color:#3269b5;margin-top:3px}
+.signup-choice b span{margin-left:5px}
+@media(max-width:700px){.signup-choice{padding:16px;grid-template-columns:42px 1fr}.signup-choice-icon{width:40px;height:40px}}
