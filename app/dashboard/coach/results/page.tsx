@@ -1,0 +1,15 @@
+import Link from "next/link";
+import {redirect} from "next/navigation";
+import {createClient} from "@/lib/supabase/server";
+import {gradeSubmission} from "../actions";
+export default async function CoachResults(){
+ const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)redirect("/login");
+ const {data:p}=await s.from("profiles").select("role").eq("id",user.id).maybeSingle();if(p?.role!=="coach")redirect("/dashboard");
+ const {data:assignments}=await s.from("assignments").select("id,title,assessment_type,max_score").eq("coach_id",user.id).order("created_at",{ascending:false});
+ const ids=assignments?.map(a=>a.id)||[];const {data:submissions}=ids.length?await s.from("submissions").select("id,assignment_id,learner_id,response_text,attachment_url,score,feedback,submitted_at,graded_at").in("assignment_id",ids).order("submitted_at",{ascending:false}):{data:[] as any[]};
+ const {data:members}=await s.from("coach_memberships").select("learner_id").eq("coach_id",user.id).eq("status","active");
+ const learnerIds=[...new Set(members?.map(m=>m.learner_id)||[])];const {data:profiles}=learnerIds.length?await s.from("profiles").select("id,first_name,last_name").in("id",learnerIds):{data:[] as any[]};
+ const names=new Map((profiles||[]).map(p=>[p.id,[p.first_name,p.last_name].filter(Boolean).join(" ")]));
+ const titles=new Map((assignments||[]).map(a=>[a.id,a.title]));
+ return <main className="workspace"><header className="workspace-header"><Link href="/dashboard/coach"><img className="workspace-logo" src="/logo.svg" alt="Coach Environ"/></Link><Link className="btn secondary" href="/dashboard/coach">Retour à mon espace</Link></header><div className="workspace-main"><span className="form-kicker">SUIVI PÉDAGOGIQUE</span><h1>Résultats et corrections</h1><p className="muted">Consultez les travaux remis et attribuez une note avec un commentaire.</p>{submissions?.map(x=><section className="workspace-section" key={x.id}><div className="section-title"><div><h2>{names.get(x.learner_id)||"Apprenant"}</h2><p>{titles.get(x.assignment_id)||"Activité"} · {new Date(x.submitted_at).toLocaleString("fr-FR")}</p></div><span>{x.graded_at?"Corrigé":"À corriger"}</span></div>{x.response_text&&<div className="submission-text">{x.response_text}</div>}{x.attachment_url&&<a href={x.attachment_url} target="_blank" rel="noreferrer">Voir le fichier remis ↗</a>}<form action={gradeSubmission} className="workspace-form"><input type="hidden" name="submission_id" value={x.id}/><label>Note<input name="score" type="number" min="0" step="0.25" defaultValue={x.score??""} required/></label><label className="full">Commentaire / correction<textarea name="feedback" rows={3} defaultValue={x.feedback||""}/></label><button className="btn">Enregistrer la correction</button></form></section>)}{!submissions?.length&&<section className="workspace-section"><p>Aucun travail n'a encore été remis par vos apprenants.</p></section>}</div></main>;
+}

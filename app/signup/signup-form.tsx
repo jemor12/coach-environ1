@@ -10,7 +10,7 @@ function EyeIcon({ visible }: { visible: boolean }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/>{visible && <path d="m4 4 16 16"/>}</svg>;
 }
 
-export default function SignupForm({ role }: { role: SignupRole }) {
+export default function SignupForm({ role, invitationCode = "" }: { role: SignupRole; invitationCode?: string }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -77,7 +77,7 @@ export default function SignupForm({ role }: { role: SignupRole }) {
             <div className="field"><label htmlFor="firstName">Prénom</label><input id="firstName" name="firstName" autoComplete="given-name" placeholder="Votre prénom" required/></div>
             <div className="field"><label htmlFor="lastName">Nom</label><input id="lastName" name="lastName" autoComplete="family-name" placeholder="Votre nom" required/></div>
             <div className="field"><label htmlFor="email">Adresse e-mail</label><input id="email" name="email" type="email" autoComplete="email" placeholder="exemple@email.com" required/></div>
-            {!isCoach && <div className="field"><label htmlFor="invitationToken">Code d'invitation</label><input id="invitationToken" name="invitationToken" autoComplete="off" placeholder="Code fourni par votre coach" required/></div>}
+            {!isCoach && <div className="field"><label htmlFor="invitationToken">Code d'invitation</label><input id="invitationToken" name="invitationToken" autoComplete="off" defaultValue={invitationCode} placeholder="Code fourni par votre coach" required/></div>}
             <div className="field"><label htmlFor="password">Mot de passe</label><div className="password-control"><input id="password" name="password" type={show ? "text" : "password"} minLength={8} autoComplete="new-password" placeholder="8 caractères minimum" required/><button className="eye-toggle" type="button" onClick={() => setShow(v => !v)} aria-label={show ? "Masquer le mot de passe" : "Afficher le mot de passe"} aria-pressed={show}><EyeIcon visible={show}/></button></div></div>
             {error && <p className="form-error" role="alert">{error}</p>}
             {message && <p className="notice" role="status">{message}</p>}

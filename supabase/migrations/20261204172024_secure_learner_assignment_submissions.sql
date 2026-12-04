@@ -1,0 +1,2 @@
+drop policy if exists submissions_learner_create on public.submissions;
+create policy submissions_learner_create on public.submissions for insert to authenticated with check (learner_id=(select auth.uid()) and exists(select 1 from public.assignments a join public.coach_memberships m on m.coach_id=a.coach_id where a.id=submissions.assignment_id and m.learner_id=(select auth.uid()) and m.status='active'));
