@@ -1,1 +1,0 @@
-create unique index if not exists coach_subscriptions_one_per_coach on public.coach_subscriptions(coach_id);
