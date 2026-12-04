@@ -1,0 +1,23 @@
+import Link from "next/link";
+import {redirect} from "next/navigation";
+import {createClient} from "@/lib/supabase/server";
+import {savePlatformPayment} from "./actions";
+const fmt=(n:number)=>new Intl.NumberFormat("fr-FR").format(n)+" FCFA";
+export default async function AdminPage(){
+ const s=await createClient();const {data:{user}}=await s.auth.getUser();if(!user)redirect("/login");
+ const {data:admin}=await s.from("platform_admins").select("user_id").eq("user_id",user.id).maybeSingle();if(!admin)redirect("/dashboard");
+ const [{count:users},{count:coaches},{count:learners},{count:members},{data:platformPayments},{data:learnerPayments},{data:coachRows},{data:subs},{data:settings}]=await Promise.all([
+ s.from("profiles").select("id",{count:"exact",head:true}),s.from("coach_profiles").select("user_id",{count:"exact",head:true}),
+ s.from("profiles").select("id",{count:"exact",head:true}).eq("role","learner"),
+ s.from("coach_memberships").select("id",{count:"exact",head:true}).eq("status","active"),
+ s.from("platform_payments").select("amount_xof,status,created_at").order("created_at",{ascending:false}).limit(200),
+ s.from("learner_payments").select("amount_xof,status,created_at").order("created_at",{ascending:false}).limit(200),
+ s.from("coach_profiles").select("user_id,display_name,training_domain,created_at"),
+ s.from("coach_subscriptions").select("coach_id,tier,status,active_learners,amount_xof,trial_ends_at,current_period_end"),
+ s.from("platform_payment_settings").select("*").maybeSingle()
+ ]);
+ const platformRevenue=(platformPayments||[]).filter(p=>p.status==="verified").reduce((a,p)=>a+p.amount_xof,0);
+ const coachRevenue=(learnerPayments||[]).filter(p=>p.status==="verified").reduce((a,p)=>a+p.amount_xof,0);
+ const pMap=new Map((subs||[]).map(x=>[x.coach_id,x]));
+ return <main className="workspace"><header className="workspace-header"><Link href="/dashboard"><img className="workspace-logo" src="/logo.svg" alt="Coach Environ"/></Link><div><span className="workspace-chip">ADMINISTRATION</span><form action="/auth/signout" method="post"><button className="btn secondary">Se déconnecter</button></form></div></header><div className="workspace-main"><span className="form-kicker">CENTRE DE CONTRÔLE</span><h1>Administration Coach Environ</h1><p className="muted">Vue globale de la plateforme, des coachs, des apprenants et des paiements.</p><div className="workspace-stats"><article><small>Comptes inscrits</small><strong>{users??0}</strong></article><article><small>Coach actifs / espaces</small><strong>{coaches??0}</strong></article><article><small>Apprenants</small><strong>{learners??0}</strong></article><article><small>Communautés rejointes</small><strong>{members??0}</strong></article></div><div className="workspace-grid"><section className="workspace-section"><h2>Revenus de Coach Environ</h2><p>Montants vérifiés des abonnements coach vers la plateforme.</p><strong className="admin-total">{fmt(platformRevenue)}</strong><p>Transactions enregistrées : {platformPayments?.length??0}</p></section><section className="workspace-section"><h2>Paiements des apprenants aux coachs</h2><p>Ces fonds reviennent aux coachs et ne sont pas le chiffre d'affaires de Coach Environ.</p><strong className="admin-total">{fmt(coachRevenue)}</strong><p>Transactions enregistrées : {learnerPayments?.length??0}</p></section></div><section className="workspace-section"><h2>Configuration paiement de la plateforme</h2><p>Configurer ici le lien de paiement SasPay utilisé par les coachs pour régler leur abonnement Coach Environ.</p><form action={savePlatformPayment} className="workspace-form"><label>Fournisseur<input name="provider_name" defaultValue={settings?.provider_name||"SasPay"}/></label><label>Lien de paiement<input name="payment_url" type="url" defaultValue={settings?.payment_url||""} placeholder="Lien marchand SasPay"/></label><label className="full">Instructions<textarea name="payment_instructions" rows={3} defaultValue={settings?.payment_instructions||""}/></label><button className="btn">Enregistrer la configuration</button></form><p className="workspace-hint">L'encaissement automatique et la confirmation des abonnements nécessitent les identifiants API et les webhooks officiels du fournisseur.</p></section><section className="workspace-section"><h2>Tous les espaces coach</h2><div className="workspace-list">{coachRows?.map(c=>{const sub=pMap.get(c.user_id);return <div className="workspace-list-row" key={c.user_id}><div><strong>{c.display_name}</strong><small>{c.training_domain||"Domaine non renseigné"} · {sub?.active_learners??0} apprenant(s)</small></div><span>{sub?.status||"Sans abonnement"}</span></div>})}</div></section></div></main>;
+}
