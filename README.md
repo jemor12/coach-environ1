@@ -9,7 +9,7 @@ Plateforme éducative multi-coachs : chaque coach dispose de son espace de forma
 
 ## Configuration
 1. Copier `.env.example` vers `.env.local`.
-2. Renseigner `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_ANON_KEY` (clé publishable).
+2. Renseigner `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (clé publishable).
 3. Installer les dépendances avec `npm install` puis lancer `npm run dev`.
 
 Ne jamais exposer une clé `service_role` ou une clé secrète dans le navigateur.
