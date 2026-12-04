@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { verifyLearnerPayment as verifyPaymentRpc } from "./payments-actions";
 
 async function coachClient() {
   const supabase = await createClient();
@@ -141,3 +142,5 @@ export async function createLesson(form: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath("/dashboard/coach");
 }
+
+export async function verifyLearnerPayment(form: FormData) { return verifyPaymentRpc(form); }
