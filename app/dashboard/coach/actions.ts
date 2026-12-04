@@ -16,6 +16,7 @@ async function coachClient() {
   return { supabase, user };
 }
 function value(form: FormData, key: string) { return String(form.get(key) ?? "").trim(); }
+function safeHttpUrl(raw: string) { if (!raw) return null; try { const u = new URL(raw); return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : null; } catch { return null; } }
 function slugify(input: string) {
   return input.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
@@ -25,11 +26,13 @@ export async function saveCoachSpace(form: FormData) {
   const domain = value(form, "training_domain");
   const name = value(form, "display_name");
   if (!domain || !name) throw new Error("Le nom de votre espace et le domaine de formation sont obligatoires.");
+  const paymentUrl = safeHttpUrl(value(form, "payment_url"));
+  if (value(form, "payment_url") && !paymentUrl) throw new Error("Le lien de paiement doit être une adresse HTTP ou HTTPS valide.");
   const { error } = await supabase.from("coach_profiles").update({
     display_name: name, training_domain: domain,
     training_description: value(form, "training_description"),
     welcome_message: value(form, "welcome_message"),
-    payment_url: value(form, "payment_url") || null,
+    payment_url: paymentUrl,
     payment_instructions: value(form, "payment_instructions") || null,
     contact_email: value(form, "contact_email") || null
   }).eq("user_id", user.id);
@@ -105,10 +108,12 @@ export async function createAccessPlan(form: FormData) {
   if (!["free","course_purchase","subscription"].includes(type)) throw new Error("Type d'accès invalide.");
   if (type !== "free" && price <= 0) throw new Error("Indiquez un prix supérieur à zéro.");
   if (type !== "free" && !url) throw new Error("Ajoutez le lien de paiement que vos apprenants utiliseront.");
+  if (type !== "free" && !safeHttpUrl(url)) throw new Error("Le lien de paiement doit être une adresse HTTP ou HTTPS valide.");
+  if (type === "course_purchase" && !value(form, "course_id")) throw new Error("Choisissez la formation concernée par cet achat.");
   const { error } = await supabase.from("access_plans").insert({
     coach_id: user.id, name, access_type: type, price_xof: type === "free" ? 0 : price,
     duration_days: duration > 0 ? duration : null, course_id: value(form, "course_id") || null,
-    payment_url: url || null, payment_instructions: value(form, "payment_instructions") || null,
+    payment_url: safeHttpUrl(url), payment_instructions: value(form, "payment_instructions") || null,
     access_scope: value(form, "course_id") ? "single_course" : "platform"
   });
   if (error) throw new Error(error.message);
