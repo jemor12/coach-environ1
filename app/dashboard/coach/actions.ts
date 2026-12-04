@@ -136,7 +136,7 @@ export async function createLesson(form: FormData) {
   if (!course) throw new Error("Module introuvable.");
   const { error } = await supabase.from("lessons").insert({
     module_id: moduleId, title, content: value(form, "content") || null,
-    media_url: value(form, "media_url") || null, media_type: value(form, "media_type") || null,
+    media_url: value(form, "media_url") || value(form, "external_media_url") || null, media_type: value(form, "media_type") || (value(form, "external_media_url") ? "link" : null),
     is_preview: form.get("is_preview") === "on"
   });
   if (error) throw new Error(error.message);
