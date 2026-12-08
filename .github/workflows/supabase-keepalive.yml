@@ -1,0 +1,36 @@
+name: Keep Coach Environ Supabase active
+
+on:
+  schedule:
+    # Three database requests per day (UTC): 06:15, 12:15 and 18:15.
+    - cron: "15 6,12,18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coach-environ-supabase-keepalive
+  cancel-in-progress: false
+
+jobs:
+  database-heartbeat:
+    name: Send a small read-only database request
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check Supabase REST API and query profiles
+        env:
+          SUPABASE_URL: https://kpzrzvbjrdjnciyslyzb.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_Qg8qWabht9juENx-xgXiMA_3SG0GK7T
+        run: |
+          set -euo pipefail
+          status="$(curl --silent --show-error --fail \
+            --retry 3 --retry-delay 10 --max-time 25 \
+            --output /dev/null --write-out '%{http_code}' \
+            --get "${SUPABASE_URL}/rest/v1/profiles" \
+            --data-urlencode 'select=id' \
+            --data-urlencode 'limit=1' \
+            --header "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+            --header 'Accept: application/json')"
+          echo "Supabase database heartbeat completed (HTTP ${status})."
